@@ -1,0 +1,146 @@
+#version 300 es
+precision highp float;precision highp int;
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 n;
+layout(location=2) in vec2 st;
+layout(location=3) in vec3 rgb;
+layout(location=4) in float kind;
+uniform vec3 eye,fw,rt,up;
+uniform vec4 lens;
+uniform float t;
+out vec3 P,N,C;
+out vec2 uv;
+flat out int mat;
+void main(){
+ P=p;N=n;uv=st;C=rgb;mat=int(kind+.5);
+ if(mat==6)P.y+=.045*sin(.76*t+p.x*.9+p.z*.46)*clamp((20.-p.z)/12.,0.,1.);
+ vec3 d=P-eye;
+ if(lens.w>.5)d.z=2.*lens.z-P.z-eye.z;
+ float z=dot(d,fw);
+ gl_Position=vec4(dot(d,rt)*lens.x,dot(d,up)*lens.y,z*1.001-.10005,z);
+}
+---
+#version 300 es
+precision highp float;precision highp int;
+in vec3 P,N,C;
+in vec2 uv;
+flat in int mat;
+uniform vec3 eye;
+uniform vec4 lens;
+uniform vec2 res;
+uniform sampler2D ink,mirror;
+uniform float t;
+out vec4 O;
+float hash(vec2 p){
+ vec3 p3=fract(p.xyx*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
+}
+float noise(vec2 p){
+ vec2 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+vec3 room(vec3 r){
+ float a=atan(r.y,r.x);
+ float bands=smoothstep(.38,.49,abs(fract(r.z*2.32+.35)-.5));
+ float spots=pow(max(0.,cos(a*21.)),16.)*pow(max(0.,cos(r.z*23.+.35)),24.);
+ vec3 col=mix(vec3(.16,.115,.083),vec3(.94,.92,.89),bands*.86)+spots*1.7;
+ return col+vec3(.18,.12,.09)*sin(a*6.);
+}
+void main(){
+ int m=mat;
+ if(lens.w>.5 && (P.z<lens.z+.018||m==2||m==3||m==7))discard;
+ vec3 V=eye-P;if(lens.w>.5)V.z=2.*lens.z-eye.z-P.z;
+ float dist=length(V);V/=dist;
+ vec3 n=normalize(N);if(dot(n,V)<0.)n=-n;
+ vec3 r=reflect(-V,n);float f=pow(1.-max(.0,dot(n,V)),4.);
+ vec3 c=C;float a=1.;
+ if(m==7){O=vec4(.049,.029,.024,C.r*pow(max(0.,1.-dot(uv-.5,uv-.5)*4.),2.2));return;}
+ if(m==4){O=vec4(.27*C+room(r)*.71,.155+f*.45);return;}
+ if(m==13){O=vec4(C,.46+.23*sin(P.x*130.)*sin(P.z*130.));return;}
+ if(uv.x>0.)c*=texture(ink,uv).rgb;
+ float h=mod(P.z+.012,5.35);
+ vec2 edge=abs(P.xy)-vec2(22.,14.);
+ float b=max(edge.x,edge.y);
+ float lamp=pow(max(0.,cos((edge.x>edge.y?P.y:P.x)*1.57)),4.);
+ float L=.741+.1*n.z+dot(n.xy,vec2(.075,-.046));
+ L+=.123*cos(P.x*.54+P.y*.22+P.z*.06)+.04*cos(P.y*1.57-P.x*.29);
+ if(P.z<20.6){
+   L+=.19*exp(-abs(h-3.95)*1.58)+.077*lamp*exp(-abs(b-3.)*.5);
+   L-=.23*exp(-h*2.6)*(1.-abs(n.z))+.105*smoothstep(4.8,7.3,b);
+   L+=.075*exp(-abs(b+.65)*1.51);
+ }else{L+=.13*cos(P.x*.8+P.y*.43)+.12*n.z;}
+ if(m==8){
+   L=.82+.23*cos(P.y*.8)+.14*sin(P.x*3.14);
+   c+=.033*sin(P.x*72.)+.03*cos(P.x*110.);
+ }
+ if(m==6){
+  L=.83+.09*cos(P.z*.91+P.x)+.062*sin(P.x*5.+P.y*3.+P.z*.27)+.048*sin(P.y*13.+P.x*11.);
+  a=.889;c+=.04*room(r);
+ }
+ if(m==9||m==3){
+  vec2 u=P.xy+vec2(P.z*.13,P.z);u.y+=.011*sin(u.x*4.1+u.y*7.);
+  c*=.80+.23*noise(u*vec2(1.,89.))+.105*noise(u*vec2(5.,246.));
+  if(m==3){
+   vec2 v=u*vec2(.8,5.1);v.x+=floor(v.y)*.53;
+   c*=.86+.25*hash(floor(v));vec2 w=abs(fract(v)-.5);
+   c*=1.-.22*smoothstep(.475,.5,max(w.x,w.y));
+  }
+ }
+ if(m==10){c*=.85+.15*cos(P.x*344.);}
+ if(m==2||m==3){
+  float seam=0.;
+  if(m==2){
+   vec2 u=P.xy/vec2(1.2,.6);
+   vec2 d=abs(fract(u+.5)-.5);
+   vec2 width=max(vec2(.00001),fwidth(u));
+   seam=max((1.-smoothstep(.0,width.x+.002,d.x))*.003/(.003+width.x),(1.-smoothstep(.0,width.y+.004,d.y))*.006/(.006+width.y));
+   c*=.965+.035*hash(floor(u))+.016*noise(P.xy*12.);
+  }
+  L=.772+.038*cos(P.x*1.16)*cos(P.y*1.56)+.034*cos(P.x*.38+P.y*.18);
+  L+=.12*exp(-abs(b-1.22)*1.57)-.23*smoothstep(4.2,7.3,b);
+  c*=L;
+  vec2 p=gl_FragCoord.xy/res;
+  vec3 refl=textureLod(mirror,p+vec2(.0002,.00052)*sin(P.yx*17.),.32).rgb;
+  if(abs(lens.z-P.z)<.04)c=mix(c,refl,(m==2?.246:.10)+f*.41);
+  else c+=.049*room(r);
+  c*=1.-.59*seam;
+ }else if(m==1){
+  c=c*(.45+.37*L)+(.31*C+.065+.32*f)*room(r)-.049;
+ }else if(m==5){c=C;}
+ else if(m==11){c*=.943+.013*sin(P.z*380.);}
+ else{
+  c*=L;
+  if(m==9)c+=room(r)*(.047+f*.23);
+  if(m==0)c+=.048*f;
+ }
+ c+=vec3(1.,.17,.055)*.118*exp(-.2*distance(P,vec3(.0,12.,12.)))+vec3(.05,.28,.75)*.18*exp(-.29*distance(P,vec3(21.,-3.,7.)));
+ c=mix(c,vec3(.72,.72,.74),min(.22,dist*.0029));
+ O=vec4(c,a);
+}
+---
+#version 300 es
+precision highp float;precision highp int;
+out vec2 v;
+void main(){
+ v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(v*2.-1.,0.,1.);
+}
+---
+#version 300 es
+precision highp float;precision highp int;
+in vec2 v;
+uniform sampler2D src;
+uniform vec2 pixel;
+uniform float fade;
+out vec4 O;
+void main(){
+ vec3 c=texture(src,v).rgb;
+ vec3 blur=textureLod(src,v,2.).rgb,farb=textureLod(src,v,4.).rgb;
+ vec3 glow=max(blur-.76,.0)*.32+max(farb-.62,.0)*.18;
+ c+=glow+.033*farb;
+ c=(c-.5)*1.062+.486;
+ c*=vec3(1.038,1.012,.99);
+ c+=vec3(.009,.008,.026);
+ c*=1.028-.39*dot(v-.5,v-.5);
+ c+=.009*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5);
+ O=vec4(c*fade,1.);
+}

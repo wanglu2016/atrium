@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#181815"><title>中庭 · 打烊以后</title>
+<meta name="description" content="从四张照片走入一座商场。四层回廊、二楼食街和悬在半空的八幅广告。">
+<link rel="stylesheet" href="style.css"></head>
+<body><canvas id="world" aria-label="商场中庭三维漫游"></canvas>
+<div id="shade"></div>
+<header>
+ <div class="title"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m2 11 16-8 16 8-16 8zM2 17l16 8 16-8M2 23l16 8 16-8M2 11v12m32-12v12m-16-4v12"/></svg>
+ <b>中庭</b><span>打烊以后</span></div>
+ <div class="bar"><button id="movie"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16l14-8z"/></svg>短片 <small>01:02</small></button><button id="help" aria-label="操作说明">?</button><button id="hide" aria-label="纯净画面"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button></div>
+</header>
+<div id="loading">正走进中庭…</div>
+<div id="hint"></div>
+<div id="stick"><div></div></div>
+<div id="lift"><button aria-label="升高" id="higher">↑</button><button aria-label="降低" id="lower">↓</button></div>
+<footer>
+ <button id="mode" title="切换自由飞行与地面行走"><i></i><span>飞行</span></button>
+ <nav id="views"></nav><button id="choose">切换机位 ﹀</button>
+ <button id="home" aria-label="回到起点">↺</button>
+</footer>
+<div id="sheet" hidden><div class="card"><button class="close" aria-label="关闭">×</button>
+<h1>中庭 <small>打烊以后</small></h1>
+<p>四张照片里的同一个商场。试着从扶梯口横移到餐桌旁，看看吊旗背后露出了什么。</p>
+<p><strong>手机</strong>　左下摇杆移动，滑动画面环顾，上下箭头升降。</p>
+<p><strong>电脑</strong>　拖动画面环顾，WASD 或方向键移动，E 升 Q 降，Shift 加速，滚轮调视角。</p>
+<p>点击「飞行」切换步行，走进扶梯可换层。数字 1–7 切换机位，H 隐藏界面，轻点画面恢复。</p>
+<p class="note">空间尺寸、背面店面和部分扶梯位置根据照片推测。顾客未复现。<br><a href="https://github.com/wanglu2016/atrium" target="_blank" rel="noopener">GitHub · 查看工程 ↗</a></p></div></div>
+<div id="player" hidden><button class="close" aria-label="返回漫游">×</button><video controls playsinline preload="none" poster="cover.jpg" src="atrium.mp4"></video></div>
+<script src="render.js"></script><script src="walk.js"></script></body></html>
